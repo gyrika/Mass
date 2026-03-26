@@ -40,3 +40,4 @@ Production-minded retail operations platform for Cheesy Bees, built for PHP 8+, 
 The Cheesy Bees app now lives separately inside:
 
 `/home/gyrikacroos/Documents/GUI/gui project/cheesy-bees-retail`
+# Mass

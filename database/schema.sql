@@ -28,23 +28,6 @@ CREATE TABLE role_permissions (
     CONSTRAINT fk_role_permissions_permission FOREIGN KEY (permission_id) REFERENCES permissions(id)
 );
 
-CREATE TABLE user_permissions (
-    user_id BIGINT UNSIGNED NOT NULL,
-    permission_id BIGINT UNSIGNED NOT NULL,
-    effect ENUM('allow', 'deny') NOT NULL,
-    reason VARCHAR(255) NULL,
-    created_by BIGINT UNSIGNED NULL,
-    updated_by BIGINT UNSIGNED NULL,
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    PRIMARY KEY (user_id, permission_id),
-    INDEX idx_user_permissions_effect (effect),
-    CONSTRAINT fk_user_permissions_user FOREIGN KEY (user_id) REFERENCES users(id),
-    CONSTRAINT fk_user_permissions_permission FOREIGN KEY (permission_id) REFERENCES permissions(id),
-    CONSTRAINT fk_user_permissions_created_by FOREIGN KEY (created_by) REFERENCES users(id),
-    CONSTRAINT fk_user_permissions_updated_by FOREIGN KEY (updated_by) REFERENCES users(id)
-);
-
 CREATE TABLE users (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     role_id BIGINT UNSIGNED NOT NULL,
@@ -65,6 +48,23 @@ CREATE TABLE users (
     CONSTRAINT fk_users_role FOREIGN KEY (role_id) REFERENCES roles(id),
     CONSTRAINT fk_users_created_by FOREIGN KEY (created_by) REFERENCES users(id),
     CONSTRAINT fk_users_updated_by FOREIGN KEY (updated_by) REFERENCES users(id)
+);
+
+CREATE TABLE user_permissions (
+    user_id BIGINT UNSIGNED NOT NULL,
+    permission_id BIGINT UNSIGNED NOT NULL,
+    effect ENUM('allow', 'deny') NOT NULL,
+    reason VARCHAR(255) NULL,
+    created_by BIGINT UNSIGNED NULL,
+    updated_by BIGINT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, permission_id),
+    INDEX idx_user_permissions_effect (effect),
+    CONSTRAINT fk_user_permissions_user FOREIGN KEY (user_id) REFERENCES users(id),
+    CONSTRAINT fk_user_permissions_permission FOREIGN KEY (permission_id) REFERENCES permissions(id),
+    CONSTRAINT fk_user_permissions_created_by FOREIGN KEY (created_by) REFERENCES users(id),
+    CONSTRAINT fk_user_permissions_updated_by FOREIGN KEY (updated_by) REFERENCES users(id)
 );
 
 CREATE TABLE login_history (
@@ -163,6 +163,7 @@ CREATE TABLE suppliers (
     address TEXT NULL,
     notes TEXT NULL,
     is_active TINYINT(1) NOT NULL DEFAULT 1,
+    deleted_at DATETIME NULL,
     created_by BIGINT UNSIGNED NULL,
     updated_by BIGINT UNSIGNED NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -175,6 +176,8 @@ CREATE TABLE product_categories (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(120) NOT NULL UNIQUE,
     description VARCHAR(255) NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    deleted_at DATETIME NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
@@ -276,7 +279,10 @@ CREATE TABLE stock_adjustments (
     reason VARCHAR(255) NOT NULL,
     approved_by BIGINT UNSIGNED NULL,
     created_by BIGINT UNSIGNED NOT NULL,
+    reference_note VARCHAR(255) NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_stock_adjustments_product_id (product_id),
+    INDEX idx_stock_adjustments_type (adjustment_type),
     CONSTRAINT fk_stock_adjustments_product FOREIGN KEY (product_id) REFERENCES products(id),
     CONSTRAINT fk_stock_adjustments_approved_by FOREIGN KEY (approved_by) REFERENCES users(id),
     CONSTRAINT fk_stock_adjustments_created_by FOREIGN KEY (created_by) REFERENCES users(id)
@@ -294,6 +300,7 @@ CREATE TABLE inventory_movements (
     created_by BIGINT UNSIGNED NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_inventory_movements_product_id (product_id),
+    INDEX idx_inventory_movements_created_at (created_at),
     CONSTRAINT fk_inventory_movements_product FOREIGN KEY (product_id) REFERENCES products(id),
     CONSTRAINT fk_inventory_movements_created_by FOREIGN KEY (created_by) REFERENCES users(id)
 );

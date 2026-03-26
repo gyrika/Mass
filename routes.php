@@ -3,6 +3,7 @@
 use App\Controllers\AuthController;
 use App\Controllers\AccessController;
 use App\Controllers\DashboardController;
+use App\Controllers\InventoryController;
 use App\Controllers\PosController;
 use App\Core\Router;
 use App\Middleware\AuthMiddleware;
@@ -36,6 +37,41 @@ $router->get('/dashboard', [DashboardController::class, 'index'], [
 $router->get('/pos', [PosController::class, 'index'], [
     [AuthMiddleware::class, 'handle'],
     PermissionMiddleware::require('sales.create'),
+]);
+
+$router->post('/pos/complete', [PosController::class, 'complete'], [
+    [AuthMiddleware::class, 'handle'],
+    PermissionMiddleware::require('sales.create'),
+]);
+
+$router->get('/inventory', [InventoryController::class, 'index'], [
+    [AuthMiddleware::class, 'handle'],
+    PermissionMiddleware::require('inventory.view'),
+]);
+
+$router->post('/inventory/products', [InventoryController::class, 'storeProduct'], [
+    [AuthMiddleware::class, 'handle'],
+    PermissionMiddleware::require('products.edit'),
+]);
+
+$router->post('/inventory/categories', [InventoryController::class, 'storeCategory'], [
+    [AuthMiddleware::class, 'handle'],
+    PermissionMiddleware::require('categories.manage'),
+]);
+
+$router->post('/inventory/suppliers', [InventoryController::class, 'storeSupplier'], [
+    [AuthMiddleware::class, 'handle'],
+    PermissionMiddleware::require('suppliers.manage'),
+]);
+
+$router->post('/inventory/stock-in', [InventoryController::class, 'stockIn'], [
+    [AuthMiddleware::class, 'handle'],
+    PermissionMiddleware::require('inventory.stock_in'),
+]);
+
+$router->post('/inventory/adjust', [InventoryController::class, 'adjust'], [
+    [AuthMiddleware::class, 'handle'],
+    PermissionMiddleware::require('inventory.adjust'),
 ]);
 
 $router->get('/analytics', [AccessController::class, 'analytics'], [

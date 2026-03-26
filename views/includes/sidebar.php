@@ -7,6 +7,9 @@
         <?php if (can('sales.create')): ?>
             <a class="sidebar-link <?= ($activeMenu ?? '') === 'pos' ? 'active' : '' ?>" href="<?= e(url('pos')) ?>">POS</a>
         <?php endif; ?>
+        <?php if (can('inventory.view')): ?>
+            <a class="sidebar-link <?= ($activeMenu ?? '') === 'inventory' ? 'active' : '' ?>" href="<?= e(url('inventory')) ?>">Inventory</a>
+        <?php endif; ?>
         <?php if (can('analytics.view')): ?>
             <a class="sidebar-link <?= ($activeMenu ?? '') === 'analytics' ? 'active' : '' ?>" href="<?= e(url('analytics')) ?>">Analytics</a>
         <?php endif; ?>

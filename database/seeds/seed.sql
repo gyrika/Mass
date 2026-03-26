@@ -17,14 +17,18 @@ INSERT INTO permissions (module, code, action, description) VALUES
 ('products', 'products.view', 'view', 'View product catalog'),
 ('products', 'products.edit', 'edit', 'Edit product details'),
 ('inventory', 'inventory.view', 'view', 'View inventory'),
+('inventory', 'inventory.manage', 'manage', 'Manage inventory dashboard'),
 ('inventory', 'inventory.adjust', 'adjust', 'Perform stock adjustments'),
 ('inventory', 'inventory.stock_in', 'stock_in', 'Record stock-in entries'),
+('inventory', 'inventory.reports', 'reports', 'View inventory reports'),
 ('analytics', 'analytics.view', 'view', 'View analytics'),
 ('customers', 'customers.view', 'view', 'View customer profiles'),
 ('customers', 'customers.create', 'create', 'Create customer profiles'),
 ('customers', 'customers.export', 'export', 'Export customer data'),
 ('users', 'users.view', 'view', 'View user records'),
 ('users', 'users.manage', 'manage', 'Manage users and role assignments'),
+('categories', 'categories.manage', 'manage', 'Manage product categories'),
+('suppliers', 'suppliers.manage', 'manage', 'Manage suppliers'),
 ('security', 'roles.view', 'view', 'View roles and permissions'),
 ('security', 'roles.manage', 'manage', 'Manage role permissions'),
 ('security', 'audit.view', 'view', 'View audit logs'),
@@ -34,7 +38,8 @@ INSERT INTO role_permissions (role_id, permission_id)
 SELECT 1, id FROM permissions;
 
 INSERT INTO role_permissions (role_id, permission_id)
-SELECT 2, id FROM permissions;
+SELECT 2, id FROM permissions
+WHERE code != 'sales.void';
 
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT 3, id FROM permissions WHERE code IN (
@@ -43,6 +48,8 @@ SELECT 3, id FROM permissions WHERE code IN (
     'sales.void',
     'customers.view',
     'inventory.view',
+    'inventory.manage',
+    'inventory.reports',
     'analytics.view',
     'audit.view',
     'login_history.view',
@@ -56,17 +63,22 @@ SELECT 4, id FROM permissions WHERE code IN (
     'sales.view',
     'customers.view',
     'customers.create',
-    'products.view'
+    'products.view',
+    'inventory.view'
 );
 
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT 5, id FROM permissions WHERE code IN (
     'dashboard.view',
     'inventory.view',
+    'inventory.manage',
     'inventory.adjust',
     'inventory.stock_in',
+    'inventory.reports',
     'products.view',
-    'products.edit'
+    'products.edit',
+    'categories.manage',
+    'suppliers.manage'
 );
 
 INSERT INTO role_permissions (role_id, permission_id)
@@ -77,14 +89,6 @@ SELECT 6, id FROM permissions WHERE code IN (
     'customers.export'
 );
 
-INSERT INTO user_permissions (user_id, permission_id, effect, reason, created_by, updated_by)
-SELECT 3, id, 'allow', 'Manager may export customer segments.', 1, 1
-FROM permissions WHERE code = 'customers.export';
-
-INSERT INTO user_permissions (user_id, permission_id, effect, reason, created_by, updated_by)
-SELECT 2, id, 'deny', 'Admin may not void sales without owner approval.', 1, 1
-FROM permissions WHERE code = 'sales.void';
-
 INSERT INTO users (role_id, full_name, username, email, phone, password_hash, is_active) VALUES
 (1, 'Cheesy Bees Super Admin', 'superadmin', 'superadmin@cheesybees.local', '0770000001', '$2b$12$o1d4bG8xPVuxatmXyRwDeeyp7Ytk3RM7L3z8gXGzstFsQuPCu2fg6', 1),
 (2, 'Cheesy Bees Admin', 'admin', 'admin@cheesybees.local', '0770000002', '$2b$12$o1d4bG8xPVuxatmXyRwDeeyp7Ytk3RM7L3z8gXGzstFsQuPCu2fg6', 1),
@@ -92,6 +96,14 @@ INSERT INTO users (role_id, full_name, username, email, phone, password_hash, is
 (4, 'Cheesy Bees Cashier', 'cashier', 'cashier@cheesybees.local', '0770000004', '$2b$12$o1d4bG8xPVuxatmXyRwDeeyp7Ytk3RM7L3z8gXGzstFsQuPCu2fg6', 1);
 
 UPDATE users SET created_by = 1, updated_by = 1;
+
+INSERT INTO user_permissions (user_id, permission_id, effect, reason, created_by, updated_by)
+SELECT 3, id, 'allow', 'Manager may export customer segments.', 1, 1
+FROM permissions WHERE code = 'customers.export';
+
+INSERT INTO user_permissions (user_id, permission_id, effect, reason, created_by, updated_by)
+SELECT 2, id, 'deny', 'Admin may not void sales without owner approval.', 1, 1
+FROM permissions WHERE code = 'sales.void';
 
 INSERT INTO customer_tags (name, description) VALUES
 ('VIP', 'High spending customer'),
@@ -141,3 +153,14 @@ INSERT INTO login_history (user_id, login_identifier, status, ip_address, user_a
 INSERT INTO audit_logs (user_id, action, entity_type, entity_id, description, ip_address, user_agent, old_values, new_values) VALUES
 (1, 'seed.create', 'system', 1, 'Seed data initialized.', '127.0.0.1', 'Seed script', NULL, JSON_OBJECT('status', 'initialized')),
 (4, 'sale.create', 'sale', 1, 'Seed sale created.', '127.0.0.1', 'Seed script', NULL, JSON_OBJECT('bill_number', 'CB-20260326-001'));
+
+INSERT INTO stock_adjustments (product_id, adjustment_type, quantity, reason, approved_by, created_by, reference_note) VALUES
+(1, 'stock_in', 12.000, 'Opening stock replenishment', 1, 1, 'PO-1001'),
+(4, 'wastage', 1.000, 'Damaged during storage', 1, 1, 'Initial sample wastage');
+
+INSERT INTO inventory_movements (product_id, reference_type, reference_id, movement_type, quantity, balance_after, notes, created_by) VALUES
+(1, 'stock_adjustment', 1, 'in', 12.000, 32.000, 'Opening stock replenishment', 1),
+(4, 'stock_adjustment', 2, 'out', 1.000, 6.000, 'Initial sample wastage', 1),
+(2, 'sale', 1, 'out', 1.000, 84.000, 'Seed sale item', 4),
+(1, 'sale', 1, 'out', 1.000, 31.000, 'Seed sale item', 4),
+(3, 'sale', 2, 'out', 1.000, 11.000, 'Seed sale item', 4);
